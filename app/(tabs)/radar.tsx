@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
 import { signOut } from '../../lib/auth';
+// NOTE: Some imports above are pre-staged for Tasks 3–6 sub-components.
 
 // ---------------------------------------------------------------------------
 // Types
@@ -75,6 +76,8 @@ function orientationLabel(o: ContentOrientation): string {
 //   3. If compatFiltered < 5 results, fall back to tierFiltered.
 //   4. Sort by |x_followers - own.x_followers| ascending, take first 5.
 // Candidates with null gender/orientation always pass the filter.
+// PRECONDITION: allRows must not include the current user's own profile row.
+// The caller (fetchRadar) ensures this with .neq('id', userId) in the Supabase query.
 
 function computeSuggested(allRows: CreatorProfile[], own: OwnProfile): CreatorProfile[] {
   const tierFiltered = allRows.filter(c => c.tier === own.tier);
@@ -97,7 +100,7 @@ function computeSuggested(allRows: CreatorProfile[], own: OwnProfile): CreatorPr
       if (own.gender === 'm' && own.content_orientation === 'straight') return c.gender === 'f';
       if (own.gender === 'm' && own.content_orientation === 'gay') return c.gender === 'm';
       if (own.gender === 'm' && own.content_orientation === 'bi') return true;
-      return true;
+      return false;
     });
     // Relax if too few results
     if (compatFiltered.length < 5) compatFiltered = tierFiltered;
