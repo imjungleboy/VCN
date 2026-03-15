@@ -92,6 +92,45 @@ function AvatarPlaceholder({ initial }: { initial: string }) {
   );
 }
 
+function NotificationRow({ notif, isLast }: { notif: Notification; isLast: boolean }) {
+  const iconStyle = NOTIF_ICON_STYLE[notif.type];
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 10,
+        paddingVertical: 10,
+        borderBottomWidth: isLast ? 0 : 1,
+        borderBottomColor: '#111215',
+      }}
+    >
+      <View
+        style={{
+          width: 28, height: 28, borderRadius: 8,
+          backgroundColor: iconStyle.bg,
+          borderWidth: 1, borderColor: iconStyle.border,
+          alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <Text style={{ fontSize: 12 }}>{NOTIF_ICON[notif.type]}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#F8F9FA', marginBottom: 2 }}>
+          {notifTitle(notif)}
+        </Text>
+        <Text style={{ fontFamily: 'Inter_300Light', fontSize: 10, color: '#555' }}>
+          {notifBody(notif)}
+        </Text>
+      </View>
+      <Text style={{ fontFamily: 'Inter_300Light', fontSize: 9, color: '#444', flexShrink: 0, paddingTop: 2 }}>
+        {timeAgo(notif.created_at)}
+      </Text>
+    </View>
+  );
+}
+
 const NOTIF_ICON: Record<NotificationType, string> = {
   welcome: '✓',
   collab_request: '🤝',
@@ -374,50 +413,13 @@ export default function DashboardScreen() {
               No activity yet
             </Text>
           ) : (
-            notifications.map((notif, index) => {
-              const iconStyle = NOTIF_ICON_STYLE[notif.type];
-              return (
-                <View
-                  key={notif.id}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'flex-start',
-                    gap: 10,
-                    paddingVertical: 10,
-                    borderBottomWidth: index < notifications.length - 1 ? 1 : 0,
-                    borderBottomColor: '#111215',
-                  }}
-                >
-                  {/* Icon square */}
-                  <View
-                    style={{
-                      width: 28, height: 28, borderRadius: 8,
-                      backgroundColor: iconStyle.bg,
-                      borderWidth: 1, borderColor: iconStyle.border,
-                      alignItems: 'center', justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Text style={{ fontSize: 12 }}>{NOTIF_ICON[notif.type]}</Text>
-                  </View>
-
-                  {/* Text */}
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#F8F9FA', marginBottom: 2 }}>
-                      {notifTitle(notif)}
-                    </Text>
-                    <Text style={{ fontFamily: 'Inter_300Light', fontSize: 10, color: '#555' }}>
-                      {notifBody(notif)}
-                    </Text>
-                  </View>
-
-                  {/* Time */}
-                  <Text style={{ fontFamily: 'Inter_300Light', fontSize: 9, color: '#444', flexShrink: 0, paddingTop: 2 }}>
-                    {timeAgo(notif.created_at)}
-                  </Text>
-                </View>
-              );
-            })
+            notifications.map((notif, index) => (
+              <NotificationRow
+                key={notif.id}
+                notif={notif}
+                isLast={index === notifications.length - 1}
+              />
+            ))
           )}
         </View>
 
