@@ -232,7 +232,91 @@ export default function ProfileScreen() {
           )}
         </View>
 
+        {/* Divider */}
+        <View className="w-full h-px mt-10 mb-2" style={{ backgroundColor: '#1e1f24' }} />
+
+        {/* Upgrade to Pro — only for free users */}
+        {profile.tier === 'free' && (
+          <TouchableOpacity
+            className="w-full h-14 flex-row items-center px-2"
+            onPress={() => setShowUpgradeSheet(true)}
+          >
+            <Text
+              style={{ fontFamily: 'Inter_400Regular', flex: 1 }}
+              className="text-frost text-sm"
+            >
+              Upgrade to Pro
+            </Text>
+            <Text className="text-gold text-sm">→</Text>
+          </TouchableOpacity>
+        )}
+
+        {/* Sign Out */}
+        <TouchableOpacity
+          className="w-full h-14 flex-row items-center px-2"
+          onPress={() =>
+            Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Sign Out',
+                style: 'destructive',
+                onPress: async () => {
+                  await signOut();
+                  // onAuthStateChange in _layout.tsx handles redirect to /(auth)
+                },
+              },
+            ])
+          }
+        >
+          <Text
+            style={{ fontFamily: 'Inter_400Regular' }}
+            className="text-error text-sm"
+          >
+            Sign Out
+          </Text>
+        </TouchableOpacity>
+
       </ScrollView>
+
+      {/* Upgrade coming-soon modal */}
+      <Modal
+        visible={showUpgradeSheet}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowUpgradeSheet(false)}
+      >
+        <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
+          <View
+            className="rounded-t-2xl px-7 pt-8 pb-12"
+            style={{ backgroundColor: '#141519' }}
+          >
+            <Text
+              style={{ fontFamily: 'PlayfairDisplay_600SemiBold' }}
+              className="text-frost text-xl mb-3"
+            >
+              Pro is coming soon
+            </Text>
+            <Text
+              style={{ fontFamily: 'Inter_300Light' }}
+              className="text-[#888] text-sm leading-6 mb-8"
+            >
+              Unlock advanced tools, priority placement, and verified status perks.
+            </Text>
+            <TouchableOpacity
+              className="w-full h-11 bg-gold rounded-lg items-center justify-center"
+              onPress={() => setShowUpgradeSheet(false)}
+            >
+              <Text
+                style={{ fontFamily: 'Inter_400Regular' }}
+                className="text-obsidian text-sm"
+              >
+                Got it
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
