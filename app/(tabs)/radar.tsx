@@ -116,10 +116,97 @@ function computeSuggested(allRows: CreatorProfile[], own: OwnProfile): CreatorPr
 }
 
 // ---------------------------------------------------------------------------
-// Sub-components (defined below in Tasks 3 and 4)
+// AvatarPlaceholder
 // ---------------------------------------------------------------------------
+// size prop is required — three sizes used: 56px (modal), 32px (card), 26px (row)
+
+type AvatarPlaceholderProps = { username: string | null; size: number };
+
+function AvatarPlaceholder({ username, size }: AvatarPlaceholderProps) {
+  const initial = username
+    ? username.replace('@', '').charAt(0).toUpperCase()
+    : '?';
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 1.5,
+        borderColor: '#D4AF37',
+        backgroundColor: '#0B0C10',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ color: '#D4AF37', fontWeight: '600', fontSize: size * 0.4 }}>
+        {initial}
+      </Text>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// CategoryTag
+// ---------------------------------------------------------------------------
+// Renders gender + orientation as small pills. Omits any pill whose value is null.
+
+type CategoryTagProps = { gender: Gender | null; orientation: ContentOrientation | null };
+
+function CategoryTag({ gender, orientation }: CategoryTagProps) {
+  if (!gender && !orientation) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
+      {gender && (
+        <View style={{ backgroundColor: '#1a1b21', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+          <Text style={{ color: '#F8F9FA', fontSize: 10 }}>{genderLabel(gender)}</Text>
+        </View>
+      )}
+      {orientation && (
+        <View style={{ backgroundColor: '#1a1b21', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+          <Text style={{ color: '#F8F9FA', fontSize: 10 }}>{orientationLabel(orientation)}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// CreatorCard (used in horizontal suggested strip)
+// ---------------------------------------------------------------------------
+
+type CreatorCardProps = { creator: CreatorProfile; onPress: () => void };
+
+function CreatorCard({ creator, onPress }: CreatorCardProps) {
+  const handle = creator.x_username
+    ? (creator.x_username.startsWith('@') ? creator.x_username : `@${creator.x_username}`)
+    : '@unknown';
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{ width: 80, backgroundColor: '#1a1b21', borderRadius: 12, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6 }}
+    >
+      <AvatarPlaceholder username={handle} size={32} />
+      <Text
+        numberOfLines={1}
+        style={{ color: '#F8F9FA', fontSize: 9, marginTop: 5 }}
+      >
+        {handle}
+      </Text>
+      <Text style={{ color: '#F8F9FA', opacity: 0.5, fontSize: 8 }}>
+        {formatFollowers(creator.x_followers)}
+      </Text>
+      {creator.tier === 'pro' && (
+        <View style={{ backgroundColor: '#D4AF37', borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1, marginTop: 3 }}>
+          <Text style={{ color: '#0B0C10', fontSize: 7, fontWeight: '700' }}>PRO</Text>
+        </View>
+      )}
+      <CategoryTag gender={creator.gender} orientation={creator.content_orientation} />
+    </TouchableOpacity>
+  );
+}
 
 // Placeholder export — will be replaced in Task 6
 export default function RadarScreen() {
-  return <View className="flex-1 bg-obsidian" />;
+  return <View style={{ flex: 1, backgroundColor: '#0B0C10' }} />;
 }
