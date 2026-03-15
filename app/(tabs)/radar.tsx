@@ -349,11 +349,12 @@ export default function RadarScreen() {
   const [modalError, setModalError] = useState<string | null>(null);     // modal insert error
   const [ownUsername, setOwnUsername] = useState<string | null>(null);   // for collab request body
 
+  const fetchingRef = useRef(false);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchRadar();
-  }, []);
-
-  const fetchingRef = useRef(false);
+  }, []); // intentionally run once on mount
 
   // fetchRadar: session guard → own profile → all other creators → compute suggestions
   async function fetchRadar() {
@@ -361,6 +362,8 @@ export default function RadarScreen() {
     fetchingRef.current = true;
     setLoading(true);
     setError(null);
+    setSendingRequest(false);
+    setModalError(null);
     try {
       // Step 1: session guard
       const { data: { session } } = await supabase.auth.getSession();
@@ -454,11 +457,12 @@ export default function RadarScreen() {
     setSendingRequest(true);
     setModalError(null);
 
+    // MVP: actor_handle is client-supplied and not server-validated (matches migration comment)
     const { error: insertError } = await supabase.from('notifications').insert({
       user_id: target.id,
       type: 'collab_request',
       actor_handle: ownUsername,
-      body: `@${ownUsername ?? 'someone'} wants to collaborate with you`,
+      body: `@${ownUsername} wants to collaborate with you`,
     });
 
     if (insertError) {
