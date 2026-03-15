@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   Modal,
+  Pressable,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -285,36 +286,42 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setShowUpgradeSheet(false)}
       >
-        <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
-          <View
-            className="rounded-t-2xl px-7 pt-8 pb-12"
-            style={{ backgroundColor: '#141519' }}
-          >
-            <Text
-              style={{ fontFamily: 'PlayfairDisplay_600SemiBold' }}
-              className="text-frost text-xl mb-3"
-            >
-              Pro is coming soon
-            </Text>
-            <Text
-              style={{ fontFamily: 'Inter_300Light' }}
-              className="text-[#888] text-sm leading-6 mb-8"
-            >
-              Unlock advanced tools, priority placement, and verified status perks.
-            </Text>
-            <TouchableOpacity
-              className="w-full h-11 bg-gold rounded-lg items-center justify-center"
-              onPress={() => setShowUpgradeSheet(false)}
+        <Pressable
+          className="flex-1 justify-end"
+          style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}
+          onPress={() => setShowUpgradeSheet(false)}
+        >
+          <Pressable onPress={(e) => e.stopPropagation()}>
+            <View
+              className="rounded-t-2xl px-7 pt-8 pb-12"
+              style={{ backgroundColor: '#141519' }}
             >
               <Text
-                style={{ fontFamily: 'Inter_400Regular' }}
-                className="text-obsidian text-sm"
+                style={{ fontFamily: 'PlayfairDisplay_600SemiBold' }}
+                className="text-frost text-xl mb-3"
               >
-                Got it
+                Pro is coming soon
               </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+              <Text
+                style={{ fontFamily: 'Inter_300Light' }}
+                className="text-[#888] text-sm leading-6 mb-8"
+              >
+                Unlock advanced tools, priority placement, and verified status perks.
+              </Text>
+              <TouchableOpacity
+                className="w-full h-11 bg-gold rounded-lg items-center justify-center"
+                onPress={() => setShowUpgradeSheet(false)}
+              >
+                <Text
+                  style={{ fontFamily: 'Inter_400Regular' }}
+                  className="text-obsidian text-sm"
+                >
+                  Got it
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
       </Modal>
 
     </SafeAreaView>
