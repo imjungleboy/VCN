@@ -58,6 +58,7 @@ function notifTitle(n: Notification): string {
     case 'welcome': return 'Welcome to VCN';
     case 'collab_request': return 'New collab request';
     case 'new_member': return n.actor_handle ? `@${n.actor_handle} joined` : 'New member joined';
+    default: return n.body;
   }
 }
 
@@ -66,6 +67,7 @@ function notifBody(n: Notification): string {
     case 'welcome': return n.body;
     case 'collab_request': return n.actor_handle ? `@${n.actor_handle} wants to collaborate` : n.body;
     case 'new_member': return n.body;
+    default: return '';
   }
 }
 
@@ -114,6 +116,8 @@ export default function DashboardScreen() {
   const [error, setError] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState(false);
 
+  // fetchDashboard resets UI state before each fetch attempt (including retries).
+  // loadDashboard contains the actual async logic so it can be called cleanly from fetchDashboard.
   async function fetchDashboard() {
     setLoading(true);
     setError(null);
