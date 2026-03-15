@@ -110,5 +110,51 @@ export default function ProfileScreen() {
     };
   }, []);
 
+  if (loading) {
+    return (
+      <View className="flex-1 bg-obsidian items-center justify-center">
+        <ActivityIndicator color="#D4AF37" size="large" />
+      </View>
+    );
+  }
+
+  if (settingUp) {
+    return (
+      <View className="flex-1 bg-obsidian items-center justify-center gap-3">
+        <ActivityIndicator color="#D4AF37" size="large" />
+        <Text
+          style={{ fontFamily: 'Inter_300Light' }}
+          className="text-[#888] text-sm"
+        >
+          Setting up your profile…
+        </Text>
+      </View>
+    );
+  }
+
+  if (error || !profile) {
+    return (
+      <View className="flex-1 bg-obsidian items-center justify-center gap-4 px-7">
+        <Text
+          style={{ fontFamily: 'Inter_400Regular' }}
+          className="text-error text-sm text-center"
+        >
+          {error ?? 'Something went wrong.'}
+        </Text>
+        <TouchableOpacity
+          className="h-10 px-6 bg-gold rounded-lg items-center justify-center"
+          onPress={fetchProfile}
+        >
+          <Text
+            style={{ fontFamily: 'Inter_400Regular' }}
+            className="text-obsidian font-semibold text-sm"
+          >
+            Retry
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return <View className="flex-1 bg-obsidian" />;
 }
