@@ -206,6 +206,132 @@ function CreatorCard({ creator, onPress }: CreatorCardProps) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// CreatorRow (used in browse list)
+// ---------------------------------------------------------------------------
+// Tapping anywhere on the row (including either button) opens the modal.
+// The '+ Collab' button does NOT send directly — sending always happens in CollabModal.
+
+type CreatorRowProps = {
+  creator: CreatorProfile;
+  sent: boolean;
+  onPress: () => void;
+};
+
+function CreatorRow({ creator, sent, onPress }: CreatorRowProps) {
+  const handle = creator.x_username
+    ? (creator.x_username.startsWith('@') ? creator.x_username : `@${creator.x_username}`)
+    : '@unknown';
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#1e1f24' }}
+    >
+      <AvatarPlaceholder username={handle} size={26} />
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <Text style={{ color: '#F8F9FA', fontSize: 10 }}>{handle}</Text>
+        <Text style={{ color: '#F8F9FA', opacity: 0.5, fontSize: 9, marginTop: 1 }}>
+          {formatFollowers(creator.x_followers)} followers{creator.tier === 'pro' ? ' · PRO' : ''}
+        </Text>
+        <CategoryTag gender={creator.gender} orientation={creator.content_orientation} />
+      </View>
+      <TouchableOpacity
+        onPress={onPress}
+        style={
+          sent
+            ? { borderWidth: 1, borderColor: '#8A9A86', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginLeft: 8 }
+            : { backgroundColor: '#D4AF37', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginLeft: 8 }
+        }
+      >
+        <Text style={sent ? { color: '#8A9A86', fontSize: 9, fontWeight: '600' } : { color: '#0B0C10', fontSize: 9, fontWeight: '600' }}>
+          {sent ? 'Requested ✓' : '＋ Collab'}
+        </Text>
+      </TouchableOpacity>
+    </TouchableOpacity>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// CollabModal
+// ---------------------------------------------------------------------------
+// Visible when `creator` is non-null.
+// Backdrop tap and Cancel both call onClose.
+// onSend is called when "Request Collab" is pressed (not from the row).
+
+type CollabModalProps = {
+  creator: CreatorProfile | null;
+  sent: boolean;
+  sending: boolean;
+  modalError: string | null;
+  onClose: () => void;
+  onSend: () => void;
+};
+
+function CollabModal({ creator, sent, sending, modalError, onClose, onSend }: CollabModalProps) {
+  if (!creator) return null;
+  const handle = creator.x_username
+    ? (creator.x_username.startsWith('@') ? creator.x_username : `@${creator.x_username}`)
+    : '@unknown';
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
+      <TouchableOpacity
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(11,12,16,0.88)' }}
+        activeOpacity={1}
+        onPress={onClose}
+      >
+        {/* Inner card: stop propagation so tapping inside doesn't close */}
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => {}}
+          style={{ width: 288, borderRadius: 20, padding: 28, alignItems: 'center', backgroundColor: '#13141a' }}
+        >
+          <AvatarPlaceholder username={handle} size={56} />
+          <Text
+            style={{ color: '#F8F9FA', fontSize: 18, marginTop: 12, fontFamily: 'PlayfairDisplay_600SemiBold' }}
+          >
+            {handle}
+          </Text>
+          <Text style={{ color: '#F8F9FA', opacity: 0.5, fontSize: 12, marginTop: 4 }}>
+            {formatFollowers(creator.x_followers)} followers{creator.tier === 'pro' ? ' · PRO' : ''}
+          </Text>
+          <CategoryTag gender={creator.gender} orientation={creator.content_orientation} />
+
+          {/* Request Collab button */}
+          <TouchableOpacity
+            onPress={onSend}
+            disabled={sent || sending}
+            style={[
+              { width: '100%', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
+              sent
+                ? { borderWidth: 1, borderColor: '#8A9A86' }
+                : { backgroundColor: '#D4AF37' },
+            ]}
+          >
+            {sending ? (
+              <ActivityIndicator color="#0B0C10" />
+            ) : (
+              <Text style={sent ? { color: '#8A9A86', fontWeight: '600' } : { color: '#0B0C10', fontWeight: '600' }}>
+                {sent ? 'Requested ✓' : 'Request Collab'}
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          {/* Modal-level insert error — separate from full-screen error state */}
+          {modalError && (
+            <Text style={{ color: '#CF6679', fontSize: 12, marginTop: 8, textAlign: 'center' }}>
+              {modalError}
+            </Text>
+          )}
+
+          <TouchableOpacity onPress={onClose} style={{ marginTop: 14 }}>
+            <Text style={{ color: '#F8F9FA', opacity: 0.35, fontSize: 13 }}>Cancel</Text>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
 // Placeholder export — will be replaced in Task 6
 export default function RadarScreen() {
   return <View style={{ flex: 1, backgroundColor: '#0B0C10' }} />;
