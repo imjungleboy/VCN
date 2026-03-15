@@ -333,7 +333,133 @@ function CollabModal({ creator, sent, sending, modalError, onClose, onSend }: Co
   );
 }
 
-// Placeholder export — will be replaced in Task 6
+// ---------------------------------------------------------------------------
+// RadarScreen
+// ---------------------------------------------------------------------------
+
 export default function RadarScreen() {
+  const [suggested, setSuggested] = useState<CreatorProfile[]>([]);
+  // allCreators excludes suggested IDs — computed in fetchRadar after suggestion ranking
+  const [allCreators, setAllCreators] = useState<CreatorProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);               // full-screen fetch error
+  const [selected, setSelected] = useState<CreatorProfile | null>(null); // modal target
+  const [sentRequests, setSentRequests] = useState<Set<string>>(new Set()); // session-only, not persisted
+  const [sendingRequest, setSendingRequest] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);     // modal insert error
+  const [ownUsername, setOwnUsername] = useState<string | null>(null);   // for collab request body
+
+  useEffect(() => {
+    fetchRadar();
+  }, []);
+
+  // fetchRadar: session guard → own profile → all other creators → compute suggestions
+  async function fetchRadar() {
+    setLoading(true);
+    setError(null);
+
+    // Step 1: session guard
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session || !session.user) {
+      await signOut();
+      return; // onAuthStateChange in _layout.tsx handles redirect to /(auth)
+    }
+    const userId = session.user.id;
+
+    // Step 2: own profile (for suggestion ranking)
+    // Failure or zero rows → degrade to browse-only (not a full error)
+    let ownProfile: OwnProfile | null = null;
+    const { data: ownData, error: ownError } = await supabase
+      .from('profiles')
+      .select('x_username, x_followers, tier, gender, content_orientation')
+      .eq('id', userId)
+      .single();
+
+    if (!ownError && ownData) {
+      ownProfile = {
+        x_username: ownData.x_username ?? null,
+        x_followers: ownData.x_followers ?? 0,
+        tier: (ownData.tier === 'free' || ownData.tier === 'pro') ? ownData.tier : 'free',
+        gender: (ownData.gender === 'f' || ownData.gender === 'm' || ownData.gender === 'couple' || ownData.gender === 'nb')
+          ? ownData.gender : null,
+        content_orientation: (ownData.content_orientation === 'straight' || ownData.content_orientation === 'gay'
+          || ownData.content_orientation === 'bi' || ownData.content_orientation === 'lesbian')
+          ? ownData.content_orientation : null,
+      };
+      setOwnUsername(ownProfile.x_username ?? null);
+    }
+    // If ownError or no data: ownProfile stays null → suggested will be empty
+
+    // Step 3: all other creators (ordered by followers desc, limit 50)
+    const { data: allData, error: allError } = await supabase
+      .from('profiles')
+      .select('id, x_username, x_followers, tier, is_verified, gender, content_orientation')
+      .neq('id', userId)
+      .order('x_followers', { ascending: false })
+      .limit(50);
+
+    if (allError || !allData) {
+      setError('Failed to load creators. Tap to retry.');
+      setLoading(false);
+      return;
+    }
+
+    // Map raw DB rows to typed CreatorProfile — equality-check casts (not `as`)
+    const allRows: CreatorProfile[] = allData.map(row => ({
+      id: row.id,
+      x_username: row.x_username ?? null,
+      x_followers: row.x_followers ?? 0,
+      is_verified: row.is_verified ?? false,
+      tier: (row.tier === 'free' || row.tier === 'pro') ? row.tier : 'free',
+      gender: (row.gender === 'f' || row.gender === 'm' || row.gender === 'couple' || row.gender === 'nb')
+        ? row.gender : null,
+      content_orientation: (row.content_orientation === 'straight' || row.content_orientation === 'gay'
+        || row.content_orientation === 'bi' || row.content_orientation === 'lesbian')
+        ? row.content_orientation : null,
+    }));
+
+    // Compute suggestions then exclude those IDs from the browse list
+    const suggestedList = ownProfile ? computeSuggested(allRows, ownProfile) : [];
+    const suggestedIds = new Set(suggestedList.map(s => s.id));
+    const browseList = allRows.filter(r => !suggestedIds.has(r.id));
+
+    setSuggested(suggestedList);
+    setAllCreators(browseList);
+    setLoading(false);
+  }
+
+  // handleSendRequest: inserts a collab_request notification for the selected creator
+  async function handleSendRequest() {
+    if (!selected) return;
+    setSendingRequest(true);
+    setModalError(null);
+
+    const { error: insertError } = await supabase.from('notifications').insert({
+      user_id: selected.id,
+      type: 'collab_request',
+      actor_handle: ownUsername,
+      body: `@${ownUsername ?? 'someone'} wants to collaborate with you`,
+    });
+
+    if (insertError) {
+      setModalError('Failed to send request. Try again.');
+      setSendingRequest(false);
+      return;
+    }
+
+    // Success: close modal, clear modal error, mark as sent in session state
+    const sentId = selected.id;
+    setSelected(null);
+    setModalError(null);
+    setSentRequests(prev => new Set(prev).add(sentId));
+    setSendingRequest(false);
+  }
+
+  function dismissModal() {
+    setSelected(null);
+    setModalError(null);
+  }
+
+  // Render (loading / error / main) — added in Task 6
   return <View style={{ flex: 1, backgroundColor: '#0B0C10' }} />;
 }
