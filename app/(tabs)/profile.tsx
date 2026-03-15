@@ -210,7 +210,7 @@ export default function ProfileScreen() {
           {/* Tier badge */}
           {profile.tier === 'pro' ? (
             <View className="px-3 py-1 rounded-full bg-gold">
-              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, fontWeight: '700', color: '#0B0C10' }}>
+              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#0B0C10' }}>
                 PRO
               </Text>
             </View>
@@ -225,7 +225,7 @@ export default function ProfileScreen() {
           {/* Verified badge — only when is_verified */}
           {profile.isVerified && (
             <View className="px-3 py-1 rounded-full bg-gold">
-              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, fontWeight: '700', color: '#0B0C10' }}>
+              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#0B0C10' }}>
                 ✓ Verified
               </Text>
             </View>
