@@ -27,6 +27,19 @@ function formatFollowers(n: number): string {
   return String(n);
 }
 
+function AvatarPlaceholder({ initial }: { initial: string }) {
+  return (
+    <View
+      className="w-20 h-20 rounded-full items-center justify-center"
+      style={{ backgroundColor: '#1e1f24', borderWidth: 1.5, borderColor: '#D4AF37' }}
+    >
+      <Text style={{ fontFamily: 'PlayfairDisplay_600SemiBold', color: '#D4AF37', fontSize: 28 }}>
+        {initial.toUpperCase()}
+      </Text>
+    </View>
+  );
+}
+
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -156,5 +169,70 @@ export default function ProfileScreen() {
     );
   }
 
-  return <View className="flex-1 bg-obsidian" />;
+  const initial = profile.xUsername?.[0] ?? '?';
+
+  return (
+    <SafeAreaView className="flex-1 bg-obsidian">
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: 48, paddingHorizontal: 28 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Avatar — show placeholder if URL is null or fails to load */}
+        {profile.avatarUrl && !avatarError ? (
+          <Image
+            source={{ uri: profile.avatarUrl }}
+            className="w-20 h-20 rounded-full"
+            style={{ borderWidth: 1.5, borderColor: '#D4AF37' }}
+            onError={() => setAvatarError(true)}
+          />
+        ) : (
+          <AvatarPlaceholder initial={initial} />
+        )}
+
+        {/* Username */}
+        <Text
+          style={{ fontFamily: 'PlayfairDisplay_600SemiBold', marginTop: 16 }}
+          className="text-frost text-xl"
+        >
+          @{profile.xUsername ?? '—'}
+        </Text>
+
+        {/* Follower count */}
+        <Text
+          style={{ fontFamily: 'Inter_300Light', marginTop: 4 }}
+          className="text-[#888] text-sm"
+        >
+          {formatFollowers(profile.xFollowers)} followers
+        </Text>
+
+        {/* Badges */}
+        <View className="flex-row gap-2 mt-4">
+          {/* Tier badge */}
+          {profile.tier === 'pro' ? (
+            <View className="px-3 py-1 rounded-full bg-gold">
+              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, fontWeight: '700', color: '#0B0C10' }}>
+                PRO
+              </Text>
+            </View>
+          ) : (
+            <View className="px-3 py-1 rounded-full" style={{ backgroundColor: '#1e1f24' }}>
+              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#555' }}>
+                FREE
+              </Text>
+            </View>
+          )}
+
+          {/* Verified badge — only when is_verified */}
+          {profile.isVerified && (
+            <View className="px-3 py-1 rounded-full bg-gold">
+              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, fontWeight: '700', color: '#0B0C10' }}>
+                ✓ Verified
+              </Text>
+            </View>
+          )}
+        </View>
+
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
