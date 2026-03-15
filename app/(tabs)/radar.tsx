@@ -10,7 +10,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
 import { signOut } from '../../lib/auth';
-// NOTE: Some imports above are pre-staged for Tasks 3–6 sub-components.
 
 // ---------------------------------------------------------------------------
 // Types
