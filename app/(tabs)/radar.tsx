@@ -480,6 +480,110 @@ export default function RadarScreen() {
     setModalError(null);
   }
 
-  // Render (loading / error / main) — added in Task 6
-  return <View style={{ flex: 1, backgroundColor: '#0B0C10' }} />;
+  // -------------------------------------------------------------------------
+  // Render
+  // -------------------------------------------------------------------------
+
+  // Loading state
+  if (loading) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#0B0C10', alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color="#D4AF37" size="large" />
+      </SafeAreaView>
+    );
+  }
+
+  // Full-screen error state (only when all-creators fetch fails)
+  if (error) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#0B0C10', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+        <Text style={{ color: '#F8F9FA', textAlign: 'center', marginBottom: 20, opacity: 0.7 }}>{error}</Text>
+        <TouchableOpacity
+          onPress={fetchRadar}
+          style={{ backgroundColor: '#D4AF37', borderRadius: 12, paddingHorizontal: 28, paddingVertical: 12 }}
+        >
+          <Text style={{ color: '#0B0C10', fontWeight: '600' }}>Retry</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const isEmpty = suggested.length === 0 && allCreators.length === 0;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#0B0C10' }}>
+      <ScrollView
+        style={{ flex: 1, paddingHorizontal: 16 }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+      >
+        {/* Screen header */}
+        <Text style={{ color: '#F8F9FA', fontSize: 22, marginTop: 16, marginBottom: 16, fontFamily: 'PlayfairDisplay_600SemiBold' }}>
+          Radar
+        </Text>
+
+        {/* Empty state — no other creators exist yet */}
+        {isEmpty && (
+          <View style={{ alignItems: 'center', marginTop: 80 }}>
+            <Text style={{ color: '#F8F9FA', opacity: 0.35, textAlign: 'center' }}>
+              No creators yet — check back soon
+            </Text>
+          </View>
+        )}
+
+        {!isEmpty && (
+          <>
+            {/* Suggested strip — only shown when suggestion ranking produced results */}
+            {suggested.length > 0 && (
+              <View style={{ marginBottom: 24 }}>
+                <Text style={{ color: '#D4AF37', fontSize: 10, letterSpacing: 1.2, marginBottom: 12 }}>
+                  ✦ SUGGESTED FOR YOU
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 10 }}
+                >
+                  {suggested.map(creator => (
+                    <CreatorCard
+                      key={creator.id}
+                      creator={creator}
+                      onPress={() => setSelected(creator)}
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+            )}
+
+            {/* Browse list — all creators excluding suggested */}
+            {allCreators.length > 0 && (
+              <View>
+                <Text style={{ color: '#F8F9FA', opacity: 0.35, fontSize: 10, letterSpacing: 1.2, marginBottom: 4 }}>
+                  ALL CREATORS
+                </Text>
+                {allCreators.map(creator => (
+                  <CreatorRow
+                    key={creator.id}
+                    creator={creator}
+                    sent={sentRequests.has(creator.id)}
+                    onPress={() => setSelected(creator)}
+                  />
+                ))}
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
+
+      {/* Collab modal — shown when a creator is selected */}
+      <CollabModal
+        creator={selected}
+        sent={selected ? sentRequests.has(selected.id) : false}
+        sending={sendingRequest}
+        modalError={modalError}
+        onClose={dismissModal}
+        onSend={handleSendRequest}
+      />
+    </SafeAreaView>
+  );
 }
