@@ -35,6 +35,7 @@ export default function ProfileScreen() {
   const [showUpgradeSheet, setShowUpgradeSheet] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const setupRetries = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function fetchProfile() {
     setLoading(true);
@@ -42,6 +43,10 @@ export default function ProfileScreen() {
     setSettingUp(false);
     setAvatarError(false);
     setupRetries.current = 0;
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
     await loadProfile();
   }
 
@@ -71,7 +76,7 @@ export default function ProfileScreen() {
           setupRetries.current += 1;
           setLoading(false);
           setSettingUp(true);
-          setTimeout(() => loadProfile(), 1500);
+          retryTimer.current = setTimeout(() => loadProfile(), 1500);
           return;
         }
         // Exceeded retries — surface as generic error
@@ -98,6 +103,11 @@ export default function ProfileScreen() {
 
   useEffect(() => {
     fetchProfile();
+    return () => {
+      if (retryTimer.current) {
+        clearTimeout(retryTimer.current);
+      }
+    };
   }, []);
 
   return <View className="flex-1 bg-obsidian" />;
