@@ -107,5 +107,124 @@ const NOTIF_ICON_STYLE: Record<NotificationType, { bg: string; border: string }>
 // ---------------------------------------------------------------------------
 
 export default function DashboardScreen() {
-  return <View />;
+  const router = useRouter();
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState(false);
+
+  async function fetchDashboard() {
+    setLoading(true);
+    setError(null);
+    setAvatarError(false);
+    await loadDashboard();
+  }
+
+  async function loadDashboard() {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const session = sessionData?.session;
+
+      // Defensive: should not happen on authenticated screens
+      if (!session || !session.user) {
+        await signOut();
+        // onAuthStateChange in _layout.tsx fires SIGNED_OUT and calls router.replace('/(auth)')
+        return;
+      }
+
+      const userId = session.user.id;
+      const avatarUrl = (session.user.user_metadata?.avatar_url as string) ?? null;
+
+      // Fire both DB queries in parallel; notifications failure must not block the render
+      const [profileResult, notifResult] = await Promise.allSettled([
+        supabase
+          .from('profiles')
+          .select('x_username, x_followers, tier')
+          .eq('id', userId)
+          .single(),
+        supabase
+          .from('notifications')
+          .select('id, type, actor_handle, body, created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ]);
+
+      // profiles is load-bearing — surface errors to the error state
+      if (profileResult.status === 'rejected') {
+        setError((profileResult.reason as Error).message ?? 'Failed to load profile.');
+        setLoading(false);
+        return;
+      }
+      if (profileResult.value.error) {
+        setError(profileResult.value.error.message);
+        setLoading(false);
+        return;
+      }
+
+      const data = profileResult.value.data!;
+      setDashboard({
+        avatarUrl,
+        xUsername: data.x_username ?? null,
+        xFollowers: data.x_followers ?? 0,
+        tier: (data.tier === 'free' || data.tier === 'pro') ? data.tier : 'free',
+      });
+
+      // notifications: silent degradation on failure — empty feed is acceptable
+      if (notifResult.status === 'fulfilled' && !notifResult.value.error) {
+        const rows = notifResult.value.data ?? [];
+        setNotifications(
+          rows.map((row) => ({
+            id: row.id as string,
+            type: (row.type === 'welcome' || row.type === 'collab_request' || row.type === 'new_member')
+              ? (row.type as NotificationType)
+              : 'welcome',
+            actor_handle: (row.actor_handle as string | null) ?? null,
+            body: row.body as string,
+            created_at: row.created_at as string,
+          }))
+        );
+      }
+
+      setLoading(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred.');
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchDashboard();
+  }, []);
+
+  if (loading) {
+    return (
+      <View className="flex-1 bg-obsidian items-center justify-center">
+        <ActivityIndicator color="#D4AF37" size="large" />
+      </View>
+    );
+  }
+
+  if (error || !dashboard) {
+    return (
+      <View className="flex-1 bg-obsidian items-center justify-center gap-4 px-7">
+        <Text style={{ fontFamily: 'Inter_400Regular' }} className="text-error text-sm text-center">
+          {error ?? 'Something went wrong.'}
+        </Text>
+        <TouchableOpacity
+          className="h-10 px-6 bg-gold rounded-lg items-center justify-center"
+          onPress={fetchDashboard}
+        >
+          <Text style={{ fontFamily: 'Inter_400Regular' }} className="text-obsidian text-sm">
+            Retry
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const initial = dashboard.xUsername?.[0] ?? '?';
+
+  return <View className="flex-1 bg-obsidian" />;
 }
