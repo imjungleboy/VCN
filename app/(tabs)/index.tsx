@@ -307,7 +307,119 @@ export default function DashboardScreen() {
           />
         </View>
 
-        {/* TASK 5 SECTIONS GO HERE */}
+        {/* ------------------------------------------------------------------ */}
+        {/* Quick Actions                                                        */}
+        {/* ------------------------------------------------------------------ */}
+        <View style={{ marginHorizontal: 12, marginBottom: 12 }}>
+          <Text
+            style={{ fontFamily: 'Inter_400Regular', fontSize: 9, color: '#444', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}
+          >
+            Quick Access
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {(
+              [
+                { label: 'Workspace', sub: 'Manage projects', route: '/(tabs)/workspace', icon: '✏️' },
+                { label: 'Studio',    sub: 'Create content',  route: '/(tabs)/studio',    icon: '🎬' },
+              ] as const
+            ).map(({ label, sub, route, icon }) => (
+              <TouchableOpacity
+                key={label}
+                style={{
+                  flex: 1,
+                  backgroundColor: '#141519',
+                  borderRadius: 14,
+                  padding: 14,
+                  borderWidth: 1,
+                  borderColor: '#1e1f24',
+                }}
+                onPress={() => router.push(route as any)}
+              >
+                <View
+                  style={{
+                    width: 28, height: 28, borderRadius: 8,
+                    backgroundColor: 'rgba(212,175,55,0.1)',
+                    borderWidth: 1, borderColor: 'rgba(212,175,55,0.15)',
+                    alignItems: 'center', justifyContent: 'center',
+                    marginBottom: 8,
+                  }}
+                >
+                  <Text style={{ fontSize: 14 }}>{icon}</Text>
+                </View>
+                <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#F8F9FA', marginBottom: 2 }}>
+                  {label}
+                </Text>
+                <Text style={{ fontFamily: 'Inter_300Light', fontSize: 9, color: '#555' }}>
+                  {sub} →
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* ------------------------------------------------------------------ */}
+        {/* Activity Feed                                                        */}
+        {/* ------------------------------------------------------------------ */}
+        <View style={{ marginHorizontal: 12, marginBottom: 40 }}>
+          <Text
+            style={{ fontFamily: 'Inter_400Regular', fontSize: 9, color: '#444', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 }}
+          >
+            What's New
+          </Text>
+
+          {notifications.length === 0 ? (
+            <Text
+              style={{ fontFamily: 'Inter_300Light', fontSize: 12, color: '#555', textAlign: 'center', paddingVertical: 24 }}
+            >
+              No activity yet
+            </Text>
+          ) : (
+            notifications.map((notif, index) => {
+              const iconStyle = NOTIF_ICON_STYLE[notif.type];
+              return (
+                <View
+                  key={notif.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    paddingVertical: 10,
+                    borderBottomWidth: index < notifications.length - 1 ? 1 : 0,
+                    borderBottomColor: '#111215',
+                  }}
+                >
+                  {/* Icon square */}
+                  <View
+                    style={{
+                      width: 28, height: 28, borderRadius: 8,
+                      backgroundColor: iconStyle.bg,
+                      borderWidth: 1, borderColor: iconStyle.border,
+                      alignItems: 'center', justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Text style={{ fontSize: 12 }}>{NOTIF_ICON[notif.type]}</Text>
+                  </View>
+
+                  {/* Text */}
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#F8F9FA', marginBottom: 2 }}>
+                      {notifTitle(notif)}
+                    </Text>
+                    <Text style={{ fontFamily: 'Inter_300Light', fontSize: 10, color: '#555' }}>
+                      {notifBody(notif)}
+                    </Text>
+                  </View>
+
+                  {/* Time */}
+                  <Text style={{ fontFamily: 'Inter_300Light', fontSize: 9, color: '#444', flexShrink: 0, paddingTop: 2 }}>
+                    {timeAgo(notif.created_at)}
+                  </Text>
+                </View>
+              );
+            })
+          )}
+        </View>
 
       </ScrollView>
     </SafeAreaView>
