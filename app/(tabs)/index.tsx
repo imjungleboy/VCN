@@ -230,5 +230,86 @@ export default function DashboardScreen() {
 
   const initial = dashboard.xUsername?.[0] ?? '?';
 
-  return <View className="flex-1 bg-obsidian" />;
+  return (
+    <SafeAreaView className="flex-1 bg-obsidian">
+      <ScrollView showsVerticalScrollIndicator={false}>
+
+        {/* ------------------------------------------------------------------ */}
+        {/* Stats Banner                                                         */}
+        {/* ------------------------------------------------------------------ */}
+        <View
+          style={{
+            margin: 12,
+            padding: 20,
+            backgroundColor: '#141519',
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: '#1e1f24',
+          }}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+
+            {/* Left: stats */}
+            <View>
+              <Text
+                style={{ fontFamily: 'Inter_400Regular', fontSize: 9, color: '#555', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}
+              >
+                Followers
+              </Text>
+              <Text style={{ fontFamily: 'PlayfairDisplay_600SemiBold', fontSize: 36, color: '#F8F9FA', lineHeight: 36 }}>
+                {formatFollowers(dashboard.xFollowers)}
+              </Text>
+              {/* Delta pill — static label; real weekly delta requires Twitter API v2 (future phase) */}
+              <View
+                style={{
+                  flexDirection: 'row', alignItems: 'center', marginTop: 8, alignSelf: 'flex-start',
+                  backgroundColor: 'rgba(138,154,134,0.12)',
+                  borderWidth: 1, borderColor: 'rgba(138,154,134,0.2)',
+                  borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3,
+                }}
+              >
+                <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 10, color: '#8A9A86' }}>↑ Growing</Text>
+              </View>
+            </View>
+
+            {/* Right: avatar, username, tier */}
+            <View style={{ alignItems: 'flex-end', gap: 6 }}>
+              {dashboard.avatarUrl && !avatarError ? (
+                <Image
+                  source={{ uri: dashboard.avatarUrl }}
+                  style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: '#D4AF37' }}
+                  onError={() => setAvatarError(true)}
+                />
+              ) : (
+                <AvatarPlaceholder initial={initial} />
+              )}
+              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#D4AF37' }}>
+                @{dashboard.xUsername ?? '—'}
+              </Text>
+              {dashboard.tier === 'pro' ? (
+                <View style={{ backgroundColor: '#D4AF37', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 2 }}>
+                  <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 9, color: '#0B0C10', textTransform: 'uppercase', letterSpacing: 0.5 }}>PRO</Text>
+                </View>
+              ) : (
+                <View style={{ backgroundColor: '#1a1b20', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 2, borderWidth: 1, borderColor: '#2a2b30' }}>
+                  <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 9, color: '#555', textTransform: 'uppercase', letterSpacing: 0.5 }}>FREE</Text>
+                </View>
+              )}
+            </View>
+          </View>
+
+          {/* Trend bar — decorative gradient; replace with real sparkline when react-native-svg is added */}
+          <LinearGradient
+            colors={['transparent', 'rgba(212,175,55,0.35)', 'rgba(212,175,55,0.6)', 'rgba(212,175,55,0.35)', 'transparent']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ height: 1.5, marginTop: 16, borderRadius: 2 }}
+          />
+        </View>
+
+        {/* TASK 5 SECTIONS GO HERE */}
+
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
