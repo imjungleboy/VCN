@@ -65,6 +65,11 @@ function orientationLabel(o: ContentOrientation): string {
   return 'Unknown'; // exhaustiveness guard
 }
 
+function formatHandle(username: string | null): string {
+  if (!username) return '@unknown';
+  return username.startsWith('@') ? username : `@${username}`;
+}
+
 // ---------------------------------------------------------------------------
 // Suggestion ranking
 // ---------------------------------------------------------------------------
@@ -178,9 +183,7 @@ function CategoryTag({ gender, orientation }: CategoryTagProps) {
 type CreatorCardProps = { creator: CreatorProfile; onPress: () => void };
 
 function CreatorCard({ creator, onPress }: CreatorCardProps) {
-  const handle = creator.x_username
-    ? (creator.x_username.startsWith('@') ? creator.x_username : `@${creator.x_username}`)
-    : '@unknown';
+  const handle = formatHandle(creator.x_username);
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -219,9 +222,7 @@ type CreatorRowProps = {
 };
 
 function CreatorRow({ creator, sent, onPress }: CreatorRowProps) {
-  const handle = creator.x_username
-    ? (creator.x_username.startsWith('@') ? creator.x_username : `@${creator.x_username}`)
-    : '@unknown';
+  const handle = formatHandle(creator.x_username);
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -236,7 +237,7 @@ function CreatorRow({ creator, sent, onPress }: CreatorRowProps) {
         <CategoryTag gender={creator.gender} orientation={creator.content_orientation} />
       </View>
       <TouchableOpacity
-        onPress={onPress}
+        onPress={(e) => { e.stopPropagation(); onPress(); }}
         style={
           sent
             ? { borderWidth: 1, borderColor: '#8A9A86', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginLeft: 8 }
@@ -269,9 +270,7 @@ type CollabModalProps = {
 
 function CollabModal({ creator, sent, sending, modalError, onClose, onSend }: CollabModalProps) {
   if (!creator) return null;
-  const handle = creator.x_username
-    ? (creator.x_username.startsWith('@') ? creator.x_username : `@${creator.x_username}`)
-    : '@unknown';
+  const handle = formatHandle(creator.x_username);
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
       <TouchableOpacity
@@ -304,6 +303,8 @@ function CollabModal({ creator, sent, sending, modalError, onClose, onSend }: Co
               { width: '100%', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
               sent
                 ? { borderWidth: 1, borderColor: '#8A9A86' }
+                : sending
+                ? { backgroundColor: '#D4AF37', opacity: 0.55 }
                 : { backgroundColor: '#D4AF37' },
             ]}
           >
