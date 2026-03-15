@@ -159,12 +159,12 @@ function CategoryTag({ gender, orientation }: CategoryTagProps) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
       {gender && (
         <View style={{ backgroundColor: '#1a1b21', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
-          <Text style={{ color: '#F8F9FA', fontSize: 10 }}>{genderLabel(gender)}</Text>
+          <Text numberOfLines={1} style={{ color: '#F8F9FA', fontSize: 10 }}>{genderLabel(gender)}</Text>
         </View>
       )}
       {orientation && (
         <View style={{ backgroundColor: '#1a1b21', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
-          <Text style={{ color: '#F8F9FA', fontSize: 10 }}>{orientationLabel(orientation)}</Text>
+          <Text numberOfLines={1} style={{ color: '#F8F9FA', fontSize: 10 }}>{orientationLabel(orientation)}</Text>
         </View>
       )}
     </View>
