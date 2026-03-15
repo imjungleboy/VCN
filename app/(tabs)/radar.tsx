@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -353,89 +353,109 @@ export default function RadarScreen() {
     fetchRadar();
   }, []);
 
+  const fetchingRef = useRef(false);
+
   // fetchRadar: session guard → own profile → all other creators → compute suggestions
   async function fetchRadar() {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     setLoading(true);
     setError(null);
+    try {
+      // Step 1: session guard
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session || !session.user) {
+        await signOut();
+        return; // onAuthStateChange in _layout.tsx handles redirect to /(auth)
+      }
+      const userId = session.user.id;
 
-    // Step 1: session guard
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session || !session.user) {
-      await signOut();
-      return; // onAuthStateChange in _layout.tsx handles redirect to /(auth)
-    }
-    const userId = session.user.id;
+      // Step 2: own profile (for suggestion ranking)
+      // Failure or zero rows → degrade to browse-only (not a full error)
+      let ownProfile: OwnProfile | null = null;
+      const { data: ownData, error: ownError } = await supabase
+        .from('profiles')
+        .select('x_username, x_followers, tier, gender, content_orientation')
+        .eq('id', userId)
+        .single();
 
-    // Step 2: own profile (for suggestion ranking)
-    // Failure or zero rows → degrade to browse-only (not a full error)
-    let ownProfile: OwnProfile | null = null;
-    const { data: ownData, error: ownError } = await supabase
-      .from('profiles')
-      .select('x_username, x_followers, tier, gender, content_orientation')
-      .eq('id', userId)
-      .single();
+      if (!ownError && ownData) {
+        ownProfile = {
+          x_username: ownData.x_username ?? null,
+          x_followers: ownData.x_followers ?? 0,
+          tier: (ownData.tier === 'free' || ownData.tier === 'pro') ? ownData.tier : 'free',
+          gender: (ownData.gender === 'f' || ownData.gender === 'm' || ownData.gender === 'couple' || ownData.gender === 'nb')
+            ? ownData.gender : null,
+          content_orientation: (ownData.content_orientation === 'straight' || ownData.content_orientation === 'gay'
+            || ownData.content_orientation === 'bi' || ownData.content_orientation === 'lesbian')
+            ? ownData.content_orientation : null,
+        };
+        setOwnUsername(
+          ownProfile.x_username
+            ? ownProfile.x_username.replace(/^@/, '')
+            : null
+        );
+      }
+      // If ownError or no data: ownProfile stays null → suggested will be empty
 
-    if (!ownError && ownData) {
-      ownProfile = {
-        x_username: ownData.x_username ?? null,
-        x_followers: ownData.x_followers ?? 0,
-        tier: (ownData.tier === 'free' || ownData.tier === 'pro') ? ownData.tier : 'free',
-        gender: (ownData.gender === 'f' || ownData.gender === 'm' || ownData.gender === 'couple' || ownData.gender === 'nb')
-          ? ownData.gender : null,
-        content_orientation: (ownData.content_orientation === 'straight' || ownData.content_orientation === 'gay'
-          || ownData.content_orientation === 'bi' || ownData.content_orientation === 'lesbian')
-          ? ownData.content_orientation : null,
-      };
-      setOwnUsername(ownProfile.x_username ?? null);
-    }
-    // If ownError or no data: ownProfile stays null → suggested will be empty
+      // Step 3: all other creators (ordered by followers desc, limit 50)
+      const { data: allData, error: allError } = await supabase
+        .from('profiles')
+        .select('id, x_username, x_followers, tier, is_verified, gender, content_orientation')
+        .neq('id', userId)
+        .order('x_followers', { ascending: false })
+        .limit(50);
 
-    // Step 3: all other creators (ordered by followers desc, limit 50)
-    const { data: allData, error: allError } = await supabase
-      .from('profiles')
-      .select('id, x_username, x_followers, tier, is_verified, gender, content_orientation')
-      .neq('id', userId)
-      .order('x_followers', { ascending: false })
-      .limit(50);
+      if (allError || !allData) {
+        setError('Failed to load creators. Tap to retry.');
+        fetchingRef.current = false;
+        setLoading(false);
+        return;
+      }
 
-    if (allError || !allData) {
-      setError('Failed to load creators. Tap to retry.');
+      // Map raw DB rows to typed CreatorProfile — equality-check casts (not `as`)
+      const allRows: CreatorProfile[] = allData.map(row => ({
+        id: row.id,
+        x_username: row.x_username ?? null,
+        x_followers: row.x_followers ?? 0,
+        is_verified: row.is_verified ?? false,
+        tier: (row.tier === 'free' || row.tier === 'pro') ? row.tier : 'free',
+        gender: (row.gender === 'f' || row.gender === 'm' || row.gender === 'couple' || row.gender === 'nb')
+          ? row.gender : null,
+        content_orientation: (row.content_orientation === 'straight' || row.content_orientation === 'gay'
+          || row.content_orientation === 'bi' || row.content_orientation === 'lesbian')
+          ? row.content_orientation : null,
+      }));
+
+      // Compute suggestions then exclude those IDs from the browse list
+      const suggestedList = ownProfile ? computeSuggested(allRows, ownProfile) : [];
+      const suggestedIds = new Set(suggestedList.map(s => s.id));
+      const browseList = allRows.filter(r => !suggestedIds.has(r.id));
+
+      setSuggested(suggestedList);
+      setAllCreators(browseList);
+      fetchingRef.current = false;
       setLoading(false);
-      return;
+    } catch {
+      fetchingRef.current = false;
+      setError('Something went wrong. Tap to retry.');
+      setLoading(false);
     }
-
-    // Map raw DB rows to typed CreatorProfile — equality-check casts (not `as`)
-    const allRows: CreatorProfile[] = allData.map(row => ({
-      id: row.id,
-      x_username: row.x_username ?? null,
-      x_followers: row.x_followers ?? 0,
-      is_verified: row.is_verified ?? false,
-      tier: (row.tier === 'free' || row.tier === 'pro') ? row.tier : 'free',
-      gender: (row.gender === 'f' || row.gender === 'm' || row.gender === 'couple' || row.gender === 'nb')
-        ? row.gender : null,
-      content_orientation: (row.content_orientation === 'straight' || row.content_orientation === 'gay'
-        || row.content_orientation === 'bi' || row.content_orientation === 'lesbian')
-        ? row.content_orientation : null,
-    }));
-
-    // Compute suggestions then exclude those IDs from the browse list
-    const suggestedList = ownProfile ? computeSuggested(allRows, ownProfile) : [];
-    const suggestedIds = new Set(suggestedList.map(s => s.id));
-    const browseList = allRows.filter(r => !suggestedIds.has(r.id));
-
-    setSuggested(suggestedList);
-    setAllCreators(browseList);
-    setLoading(false);
   }
 
   // handleSendRequest: inserts a collab_request notification for the selected creator
   async function handleSendRequest() {
-    if (!selected) return;
+    const target = selected;  // snapshot before first await
+    if (!target) return;
+    if (!ownUsername) {
+      setModalError('Profile not loaded. Please go back and retry.');
+      return;
+    }
     setSendingRequest(true);
     setModalError(null);
 
     const { error: insertError } = await supabase.from('notifications').insert({
-      user_id: selected.id,
+      user_id: target.id,
       type: 'collab_request',
       actor_handle: ownUsername,
       body: `@${ownUsername ?? 'someone'} wants to collaborate with you`,
@@ -448,7 +468,7 @@ export default function RadarScreen() {
     }
 
     // Success: close modal, clear modal error, mark as sent in session state
-    const sentId = selected.id;
+    const sentId = target.id;
     setSelected(null);
     setModalError(null);
     setSentRequests(prev => new Set(prev).add(sentId));
